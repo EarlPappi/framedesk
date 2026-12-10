@@ -55,8 +55,8 @@ Variations:
 
 1. Open `/w/ws_northwind/content/cnt_nw_lookbook?scenario=publish-timeout`, or arm **C · Next publish times out → Applied, no response** in the panel.
 2. Select **Publish**. The button shows "Publishing…".
-3. After 6 seconds the client times out. The inspector does not show success or failure. It reports "Confirming with the server" and reads the content back.
-4. The server reports the content as published, so the inspector shows **Published** and a toast confirms "Confirmed with the server after a delayed response." The mutation was sent exactly once.
+3. After 6 seconds the client times out. The inspector does not show success or failure. It shows "This is taking longer than usual" while it reads the content back.
+4. The server reports the content as published, so the inspector shows **Published** and the usual "Published" toast appears, exactly as for a normal publish. The mutation was sent exactly once.
 
 ### C2: the request was never applied
 
@@ -65,7 +65,7 @@ Variations:
 3. The inspector shows "Publishing didn't go through". Publish stays disabled, so no blind repeat is possible, and **Try again** is offered.
 4. **Try again** resends the request with the **same idempotency key**. Even if the original request arrived late, the server would apply the change only once.
 
-If the read-back itself fails, the inspector shows "We couldn't confirm the outcome" with **Check again**, and still does not resend the change.
+If the read-back itself fails, the inspector shows "We couldn't confirm whether it was published" with **Check again**, and still does not resend the change.
 
 **Test:** `src/features/content/detail/uncertain-publish.test.tsx`
 

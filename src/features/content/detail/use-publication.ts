@@ -1,5 +1,5 @@
 import { useApolloClient } from "@apollo/client/react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { ErrorCode } from "@/graphql/error-codes";
 import {
@@ -34,7 +34,13 @@ export type PublicationState =
   | { phase: "failed"; operation: PublicationOperation; kind: ApiErrorKind; message: string };
 
 const TARGET_STATUS = { publish: "PUBLISHED", unpublish: "DRAFT" } as const;
-const PAST_TENSE = { publish: "Published", unpublish: "Unpublished" } as const;
+const SUCCESS_TOASTS = {
+  publish: { title: "Published", description: (title: string) => `"${title}" is now live.` },
+  unpublish: {
+    title: "Unpublished",
+    description: (title: string) => `"${title}" has been moved back to drafts.`,
+  },
+} as const;
 
 /** Definitive rejections that mean our copy of the content is out of date. */
 const STALE_STATE_ERRORS: ReadonlySet<ApiErrorKind> = new Set([
@@ -47,8 +53,12 @@ function createIdempotencyKey(): string {
   return crypto.randomUUID();
 }
 
-export function usePublication(workspaceId: string, contentId: string) {
+export function usePublication(workspaceId: string, contentId: string, contentTitle: string) {
   const client = useApolloClient();
+  const titleRef = useRef(contentTitle);
+  useEffect(() => {
+    titleRef.current = contentTitle;
+  });
   const toast = useToast();
   const [state, setState] = useState<PublicationState>({ phase: "idle" });
   const inFlight = useRef(false);
@@ -63,12 +73,15 @@ export function usePublication(workspaceId: string, contentId: string) {
     [client, workspaceId, contentId],
   );
 
+  // A confirmed outcome is announced the same way however it was confirmed:
+  // how the client found out is not the user's concern.
   const announceSuccess = useCallback(
-    (operation: PublicationOperation, afterDelay = false) => {
+    (operation: PublicationOperation) => {
+      const copy = SUCCESS_TOASTS[operation];
       toast({
         tone: "success",
-        title: PAST_TENSE[operation],
-        description: afterDelay ? "Confirmed with the server after a delayed response." : undefined,
+        title: copy.title,
+        description: copy.description(titleRef.current),
       });
     },
     [toast],
@@ -81,7 +94,7 @@ export function usePublication(workspaceId: string, contentId: string) {
         const { data } = await refreshContent();
         if (data?.content?.status === TARGET_STATUS[operation]) {
           setState({ phase: "idle" });
-          announceSuccess(operation, true);
+          announceSuccess(operation);
           void client.refetchQueries({ include: [WorkspaceContentQuery] });
         } else {
           setState({ phase: "not-applied", operation, idempotencyKey });

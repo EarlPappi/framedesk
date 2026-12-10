@@ -99,7 +99,9 @@ describe("Unconfirmed publish when the read-back also fails", () => {
     harness.intercept("ContentDetail", () => (readBackFails ? unavailable() : undefined));
     await user.click(publish);
 
-    expect(await screen.findByText("We couldn't confirm the outcome")).toBeInTheDocument();
+    expect(
+      await screen.findByText("We couldn't confirm whether it was published"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
     expect(harness.requestsFor("publishContent")).toHaveLength(1);
 

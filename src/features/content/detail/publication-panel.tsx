@@ -28,6 +28,7 @@ export function PublicationPanel({ content, access }: PublicationPanelProps) {
   const { state, start, retry, checkAgain, dismiss } = usePublication(
     content.workspaceId,
     content.id,
+    content.title,
   );
   const availability = getPublicationAvailability(
     content,
@@ -99,10 +100,12 @@ export function PublicationPanel({ content, access }: PublicationPanelProps) {
 
       <div aria-live="polite" className="mt-3 flex flex-col gap-2 empty:hidden">
         {state.phase === "verifying" && (
-          <Alert tone="info" title="Confirming with the server">
+          <Alert tone="info" title="This is taking longer than usual">
             <span className="inline-flex items-center gap-2">
               <Spinner className="size-3.5" />
-              The response timed out. Checking whether the change was applied…
+              {state.operation === "publish"
+                ? "Checking whether your content was published…"
+                : "Checking whether your content was unpublished…"}
             </span>
           </Alert>
         )}
@@ -110,15 +113,18 @@ export function PublicationPanel({ content, access }: PublicationPanelProps) {
         {state.phase === "unconfirmed" && (
           <Alert
             tone="warning"
-            title="We couldn't confirm the outcome"
+            title={
+              state.operation === "publish"
+                ? "We couldn't confirm whether it was published"
+                : "We couldn't confirm whether it was unpublished"
+            }
             action={
               <Button size="sm" onClick={checkAgain}>
                 Check again
               </Button>
             }
           >
-            The server didn&apos;t respond, so this change may or may not have been applied. We
-            won&apos;t resend it until we know.
+            Your connection may have dropped. Check again before trying anything else.
           </Alert>
         )}
 
@@ -137,7 +143,7 @@ export function PublicationPanel({ content, access }: PublicationPanelProps) {
               </>
             }
           >
-            The server confirmed the change was not applied. Retrying is safe.
+            Nothing was changed. You can try again.
           </Alert>
         )}
 

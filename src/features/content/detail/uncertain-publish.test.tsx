@@ -24,7 +24,7 @@ describe("Scenario C: publish outcome is uncertain after a timeout", () => {
     await user.click(publish);
 
     expect(
-      await screen.findByText("Confirmed with the server after a delayed response."),
+      await screen.findByText('"Winter Collection Lookbook" is now live.'),
     ).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Unpublish" })).toBeInTheDocument();
     expect(requestsFor("publishContent")).toHaveLength(1);
