@@ -13,8 +13,16 @@ interface DevSettings {
 
 const DevSettingsContext = createContext<DevSettings | null>(null);
 
-export function DevSettingsProvider({ children }: { children: ReactNode }) {
-  const [bypassClientGuards, setBypassClientGuards] = useState(false);
+interface DevSettingsProviderProps {
+  children: ReactNode;
+  defaultBypassClientGuards?: boolean;
+}
+
+export function DevSettingsProvider({
+  children,
+  defaultBypassClientGuards = false,
+}: DevSettingsProviderProps) {
+  const [bypassClientGuards, setBypassClientGuards] = useState(defaultBypassClientGuards);
   const value = useMemo(
     () => ({ bypassClientGuards, setBypassClientGuards }),
     [bypassClientGuards],

@@ -1,0 +1,64 @@
+import { ApolloProvider } from "@apollo/client/react";
+import { render, type RenderResult } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ToastProvider } from "@/components/ui/toast";
+import { DevSettingsProvider } from "@/features/dev-tools/dev-settings";
+import { MockServerProvider } from "@/features/dev-tools/mock-server-context";
+import { createApolloClient } from "@/lib/apollo/create-client";
+import { createHandlers } from "@/mocks/handlers";
+import { MockGraphQLServer, type GraphQLRequestBody, type ScenarioSettings } from "@/mocks/server";
+import { mswServer } from "./msw";
+
+export const TEST_TIMEOUTS = { mutationTimeoutMs: 300, queryTimeoutMs: 2000 } as const;
+
+interface HarnessOptions {
+  settings?: Partial<ScenarioSettings>;
+  /** How long the server withholds responses in timeout scenarios. */
+  hangMs?: number;
+  bypassClientGuards?: boolean;
+}
+
+/**
+ * Runs the real Apollo client against the real mock server over HTTP,
+ * intercepted by MSW, so tests exercise the same path as the browser.
+ */
+export function createHarness({
+  settings,
+  hangMs = 1500,
+  bypassClientGuards = false,
+}: HarnessOptions = {}) {
+  const server = new MockGraphQLServer({ settings: { latencyMs: 5, ...settings }, hangMs });
+  const requests: GraphQLRequestBody[] = [];
+  const handle = server.handle.bind(server);
+  server.handle = (body, signal) => {
+    requests.push(body);
+    return handle(body, signal);
+  };
+  mswServer.use(...createHandlers(server));
+
+  const client = createApolloClient({ uri: "http://localhost:3000/api/graphql", ...TEST_TIMEOUTS });
+
+  function Providers({ children }: { children: ReactNode }) {
+    return (
+      <MockServerProvider server={server}>
+        <ApolloProvider client={client}>
+          <DevSettingsProvider defaultBypassClientGuards={bypassClientGuards}>
+            <TooltipProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </TooltipProvider>
+          </DevSettingsProvider>
+        </ApolloProvider>
+      </MockServerProvider>
+    );
+  }
+
+  return {
+    server,
+    client,
+    /** Requests for one root field, in the order the server received them. */
+    requestsFor: (field: string) =>
+      requests.filter((request) => request.query.includes(`${field}(`)),
+    render: (ui: ReactElement): RenderResult => render(ui, { wrapper: Providers }),
+  };
+}
