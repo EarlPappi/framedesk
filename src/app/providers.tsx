@@ -51,7 +51,14 @@ export function Providers({ children }: { children: ReactNode }) {
   const backend = useMockBackend();
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      themes={["light", "dark"]}
+      defaultTheme="light"
+      enableSystem={false}
+      storageKey="framedesk-theme"
+      disableTransitionOnChange
+    >
       {backend.status === "ready" ? (
         <MockServerProvider server={backend.server}>
           <ApolloProvider client={client}>

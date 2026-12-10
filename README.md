@@ -50,7 +50,7 @@ CI runs codegen drift checks, lint, type checking, tests and a production build 
 - A content inspector at `/w/:workspaceId/content/:contentId` with metadata editing and publication controls
 - Owner, Editor and Viewer roles. The interface follows server-reported capabilities, and the server authorises every mutation independently.
 - Responsive layouts: a table on larger screens and cards on small ones
-- Light, dark and system themes
+- Light and dark themes (light by default)
 - Skeleton loading, empty, error and partial-data states throughout
 
 ## Project structure
