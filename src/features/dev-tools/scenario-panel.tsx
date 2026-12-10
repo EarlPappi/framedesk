@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/components/ui/toast";
 import type { Role } from "@/graphql/__generated__/graphql";
 import { WorkspacePermissionsQuery } from "@/features/permissions/operations";
 import { ROLE_LABELS } from "@/features/permissions/roles";
 import { useWorkspaces } from "@/features/workspaces/use-workspaces";
+import { describeError } from "@/lib/graphql/errors";
 import { CONTENT_IDS, WORKSPACE_IDS } from "@/mocks/seed";
 import type { PublishTimeoutMode, ScenarioSettings } from "@/mocks/server";
 import { useDevSettings } from "./dev-settings";
@@ -51,9 +53,22 @@ function ScenarioControls({ onNavigate }: { onNavigate: () => void }) {
   const { server, snapshot } = useMockServer();
   const { bypassClientGuards, setBypassClientGuards } = useDevSettings();
   const { workspaces } = useWorkspaces();
+  const toast = useToast();
   const params = useParams<{ workspaceId?: string; contentId?: string }>();
   const [notifyRoleChange, setNotifyRoleChange] = useState(true);
   const { settings, roles } = snapshot;
+
+  const resetDemo = async () => {
+    server.reset();
+    setBypassClientGuards(false);
+    try {
+      await client.resetStore();
+    } catch (error) {
+      // Resetting cancels requests that are still in flight; that is expected.
+      if (error instanceof Error && error.name === "AbortError") return;
+      toast({ tone: "danger", title: "Couldn't reload data", description: describeError(error) });
+    }
+  };
 
   const refetchActive = () => void client.refetchQueries({ include: "active" });
 
@@ -181,14 +196,7 @@ function ScenarioControls({ onNavigate }: { onNavigate: () => void }) {
         <p className="text-muted-foreground text-xs">
           Data and scenarios also reset on page reload.
         </p>
-        <Button
-          size="sm"
-          onClick={() => {
-            server.reset();
-            setBypassClientGuards(false);
-            void client.resetStore();
-          }}
-        >
+        <Button size="sm" onClick={() => void resetDemo()}>
           <RotateCcw />
           Reset demo
         </Button>
