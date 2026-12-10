@@ -1,9 +1,10 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { WORKSPACE_IDS } from "@/mocks/seed";
 import { createHarness } from "@/test/harness";
 import { SEARCH_DEBOUNCE_MS } from "../use-content-filters";
+import { PROCESSING_POLL_INTERVAL_MS } from "../use-processing-polling";
 import { ContentBrowser } from "./content-browser";
 
 describe("ContentBrowser", () => {
@@ -63,6 +64,23 @@ describe("ContentBrowser", () => {
 
     expect(screen.getByRole("searchbox", { name: "Search content" })).toHaveValue("");
     expect(await screen.findByText("10 items in Northwind Studios")).toBeInTheDocument();
+  });
+
+  it("updates processing progress without a manual refresh", async () => {
+    let now = Date.parse("2026-12-10T09:00:00.000Z");
+    const { render } = createHarness({ clock: { now: () => now } });
+    render(
+      <ContentBrowser workspaceId={WORKSPACE_IDS.northwind} workspaceName="Northwind Studios" />,
+    );
+    const row = (await screen.findAllByText("City Nights Timelapse"))[0].closest("tr")!;
+    const progress = () => within(row).getByRole("progressbar").getAttribute("aria-valuenow");
+    const initial = progress();
+
+    now += 20_000;
+
+    await waitFor(() => expect(progress()).not.toBe(initial), {
+      timeout: PROCESSING_POLL_INTERVAL_MS + 1500,
+    });
   });
 
   it("renders partial data when some fields fail", async () => {

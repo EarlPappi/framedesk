@@ -142,7 +142,7 @@ Metadata edits use the same principle with a different mechanism. After a timeou
 
 ## 9. Processing (Scenario D)
 
-- The inspector shows processing progress and polls every 3 seconds **only while** content is processing, stopping as soon as it is ready.
+- The content list and the inspector poll every 2.5 seconds **only while** something they show is processing, and stop as soon as it is ready. Background polls are silent (no loading indicator) and are skipped while the tab is hidden. Because `Content` is normalised, each poll updates both the table row and the inspector.
 - The publish rules (`publication-rules.ts`) produce both availability and a human-readable reason, which is linked to the button with `aria-describedby`.
 - The server independently rejects publishing with `CONTENT_NOT_READY`.
 

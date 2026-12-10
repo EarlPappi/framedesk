@@ -75,7 +75,7 @@ If the read-back itself fails, the inspector shows "We couldn't confirm the outc
 2. The inspector shows a live processing indicator. **Publish** is disabled with the reason "Processing N%. Publishing unlocks when it's ready."
 3. To see the server enforce the rule, turn on **Bypass client permission guards** in the panel and select **Publish**. The server rejects the request with `CONTENT_NOT_READY` and the content remains a draft.
 
-**City Nights Timelapse** finishes processing about 35 seconds after the app loads. Keep it open to watch the inspector poll, then unlock Publish without a reload. **Archive Restoration Reel** shows the failed processing state.
+Progress updates live in both the table and the inspector, without pressing Refresh. **City Nights Timelapse** finishes processing about 35 seconds after the app loads: watch its row reach Ready, or keep it open to see Publish unlock without a reload. **Q4 Creator Spotlight** keeps processing for about six and a half minutes after load, leaving time to demonstrate the guard. **Archive Restoration Reel** shows the failed processing state.
 
 **Test:** `src/features/content/detail/processing-guard.test.tsx`
 

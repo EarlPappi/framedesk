@@ -3,7 +3,7 @@
 import { useQuery } from "@apollo/client/react";
 import { CloudOff, FileQuestion, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
@@ -18,6 +18,7 @@ import { describeError, hasErrorCode } from "@/lib/graphql/errors";
 import { ContentThumbnail } from "../components/content-thumbnail";
 import { ProcessingIndicator, VisibilityLabel } from "../components/status-badges";
 import { ContentDetailQuery } from "../operations";
+import { isDocumentHidden, useProcessingPolling } from "../use-processing-polling";
 import {
   CONTENT_TYPE_LABELS,
   formatDateTime,
@@ -27,8 +28,6 @@ import {
 } from "../presentation";
 import { MetadataForm } from "./metadata-form";
 import { PublicationPanel } from "./publication-panel";
-
-export const PROCESSING_POLL_INTERVAL_MS = 3000;
 
 interface ContentDetailSheetProps {
   workspaceId: string;
@@ -45,6 +44,7 @@ export function ContentDetailSheet({ workspaceId, contentId }: ContentDetailShee
       variables: { workspaceId, id: contentId },
       fetchPolicy: "cache-and-network",
       errorPolicy: "all",
+      skipPollAttempt: isDocumentHidden,
     },
   );
 
@@ -52,12 +52,7 @@ export function ContentDetailSheet({ workspaceId, contentId }: ContentDetailShee
   const content = data?.content?.workspaceId === workspaceId ? data.content : null;
   const isProcessing = content?.processing.status === "PROCESSING";
 
-  // Poll while processing so the publish action unlocks without a reload.
-  useEffect(() => {
-    if (!isProcessing) return;
-    startPolling(PROCESSING_POLL_INTERVAL_MS);
-    return () => stopPolling();
-  }, [isProcessing, startPolling, stopPolling]);
+  useProcessingPolling(isProcessing, startPolling, stopPolling);
 
   const close = () => {
     const query = window.location.search;

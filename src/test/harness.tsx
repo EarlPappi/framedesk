@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { DevSettingsProvider } from "@/features/dev-tools/dev-settings";
 import { MockServerProvider } from "@/features/dev-tools/mock-server-context";
 import { createApolloClient } from "@/lib/apollo/create-client";
+import type { Clock } from "@/mocks/database";
 import { createHandlers } from "@/mocks/handlers";
 import { MockGraphQLServer, type GraphQLRequestBody, type ScenarioSettings } from "@/mocks/server";
 import { mswServer } from "./msw";
@@ -17,6 +18,8 @@ interface HarnessOptions {
   /** How long the server withholds responses in timeout scenarios. */
   hangMs?: number;
   bypassClientGuards?: boolean;
+  /** Server clock, for controlling time-based behaviour such as processing. */
+  clock?: Clock;
 }
 
 /**
@@ -27,8 +30,9 @@ export function createHarness({
   settings,
   hangMs = 1500,
   bypassClientGuards = false,
+  clock,
 }: HarnessOptions = {}) {
-  const server = new MockGraphQLServer({ settings: { latencyMs: 5, ...settings }, hangMs });
+  const server = new MockGraphQLServer({ settings: { latencyMs: 5, ...settings }, hangMs, clock });
   const requests: GraphQLRequestBody[] = [];
   const handle = server.handle.bind(server);
   server.handle = (body, signal) => {

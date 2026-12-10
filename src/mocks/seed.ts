@@ -95,7 +95,7 @@ export function createSeedContent(now: number): ContentRecord[] {
       type: "VIDEO",
       status: "DRAFT",
       visibility: "PRIVATE",
-      processing: running(now, 4 * MINUTE, 30 * MINUTE),
+      processing: running(now, 90_000, 8 * MINUTE),
       durationSeconds: 2710,
       tags: ["interview", "creator-spotlight"],
       author: "Ada Okafor",

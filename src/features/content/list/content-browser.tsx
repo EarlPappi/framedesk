@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ErrorCode } from "@/graphql/error-codes";
 import { describeError, hasErrorCode } from "@/lib/graphql/errors";
 import { WorkspaceContentQuery } from "../operations";
+import { isDocumentHidden, useProcessingPolling } from "../use-processing-polling";
 import { toFilterVariables, useContentFilters } from "../use-content-filters";
 import { ContentListSkeleton } from "./content-skeleton";
 import { ContentCardList, ContentTable } from "./content-table";
@@ -36,13 +37,17 @@ export function ContentBrowser({ workspaceId, workspaceName }: ContentBrowserPro
 
   const client = useApolloClient();
   const variables = { workspaceId, filter: toFilterVariables(filters) };
-  const { data, error, loading, networkStatus, refetch } = useQuery(WorkspaceContentQuery, {
-    variables,
-    fetchPolicy: "cache-and-network",
-    nextFetchPolicy: "cache-first",
-    errorPolicy: "all",
-    notifyOnNetworkStatusChange: true,
-  });
+  const { data, error, loading, networkStatus, refetch, startPolling, stopPolling } = useQuery(
+    WorkspaceContentQuery,
+    {
+      variables,
+      fetchPolicy: "cache-and-network",
+      nextFetchPolicy: "cache-first",
+      errorPolicy: "all",
+      notifyOnNetworkStatusChange: true,
+      skipPollAttempt: isDocumentHidden,
+    },
+  );
 
   // A failed refresh reports no data. Fall back to what is cached for these
   // exact variables, so a temporary outage doesn't hide results we already have.
@@ -52,7 +57,16 @@ export function ContentBrowser({ workspaceId, workspaceName }: ContentBrowserPro
   // The cache is keyed by workspace, so this guard should never discard
   // anything. It exists so a regression cannot leak another workspace's items.
   const items = result?.workspaceContent.filter((item) => item.workspaceId === workspaceId) ?? null;
-  const isRefreshing = Boolean(items) && (networkStatus === NetworkStatus.refetch || loading);
+  useProcessingPolling(
+    Boolean(items?.some((item) => item.processing.status === "PROCESSING")),
+    startPolling,
+    stopPolling,
+  );
+
+  // Background polls stay silent; only user-visible reloads show progress.
+  const isRefreshing =
+    Boolean(items) &&
+    (networkStatus === NetworkStatus.refetch || networkStatus === NetworkStatus.setVariables);
   const hasPartialThumbnails = hasErrorCode(error, ErrorCode.ThumbnailUnavailable);
 
   const hrefFor = useCallback(
@@ -87,7 +101,7 @@ export function ContentBrowser({ workspaceId, workspaceName }: ContentBrowserPro
           <Button
             size="sm"
             onClick={() => void refetch()}
-            disabled={loading}
+            disabled={networkStatus === NetworkStatus.refetch}
             aria-label="Refresh content"
           >
             <RefreshCw />
