@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, Lock, ShieldAlert } from "lucide-react";
+import { Globe, Lock } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -36,6 +36,9 @@ export function PublicationPanel({ content, permissions }: PublicationPanelProps
   const blockedByUncertainty = state.phase === "unconfirmed" || state.phase === "not-applied";
   const guardBypassed = !availability.allowed && bypassClientGuards;
   const canAct = (availability.allowed || guardBypassed) && !busy && !blockedByUncertainty;
+  // With guards bypassed the panel behaves as if the client had allowed the
+  // action, so the only feedback is the server's response.
+  const reason = guardBypassed ? null : availability.reason;
   const reasonId = `publication-reason-${content.id}`;
 
   return (
@@ -61,7 +64,7 @@ export function PublicationPanel({ content, permissions }: PublicationPanelProps
           variant={operation === "publish" ? "primary" : "secondary"}
           disabled={!canAct}
           loading={busy}
-          aria-describedby={availability.reason ? reasonId : undefined}
+          aria-describedby={reason ? reasonId : undefined}
           onClick={() => start(operation)}
         >
           {!busy && (operation === "publish" ? <Globe /> : <Lock />)}
@@ -69,16 +72,9 @@ export function PublicationPanel({ content, permissions }: PublicationPanelProps
         </Button>
       </div>
 
-      {availability.reason && (
+      {reason && (
         <p id={reasonId} className="text-muted-foreground mt-3 text-[13px]">
-          {availability.reason}
-        </p>
-      )}
-
-      {guardBypassed && (
-        <p className="text-warning-foreground mt-2 flex items-center gap-1.5 text-xs font-medium">
-          <ShieldAlert aria-hidden="true" className="size-3.5" />
-          Client guard bypassed. The server will decide.
+          {reason}
         </p>
       )}
 
