@@ -77,7 +77,7 @@ Filters are written with `window.history.replaceState`, which Next.js syncs with
 
 **Cache identity**
 
-- `Content` is normalised by `id`, so list rows and the inspector share one record.
+- `Content` is normalised by `workspaceId` and `id` (`keyFields`), matching how the API addresses content. List rows and the inspector share one record, and records from different workspaces can never merge, even if their ids collide.
 - `WorkspacePermissions` is keyed by `workspaceId` (`keyFields`).
 - `workspaceContent` is keyed by `workspaceId` and `filter` (`keyArgs`). Each workspace and filter combination has its own entry.
 - `Processing` is embedded and merged as a whole.
@@ -111,6 +111,7 @@ Several independent layers ensure one workspace's data never appears in another:
 
 - The interface renders from **server-reported capabilities** and fails closed: while permissions are unknown, every gated action is unavailable.
 - Frontend checks exist for **experience only**. Every mutation resolver authorises independently. The scenario panel includes a "Bypass client permission guards" switch to demonstrate this.
+- If a permission refresh fails, the last confirmed permissions stay in effect, so a transient error doesn't strip the interface. If permissions have never been confirmed, gated actions stay unavailable, with "We couldn't confirm your permissions" and a retry, instead of an indefinite loading state.
 - Permission changes are detected without a reload:
   - an `ErrorLink` refetches permissions when any operation returns `FORBIDDEN`
   - permissions are polled every 20 seconds

@@ -15,6 +15,10 @@ export interface CreateApolloClientOptions {
 export function createCache(): InMemoryCache {
   return new InMemoryCache({
     typePolicies: {
+      // Content is addressed by workspace and id throughout the API, and the
+      // cache uses the same identity, so records from different workspaces
+      // can never merge even if their ids collide.
+      Content: { keyFields: ["workspaceId", "id"] },
       // Permissions have no id of their own; they are identified by workspace.
       WorkspacePermissions: { keyFields: ["workspaceId"] },
       // Processing is embedded in Content and always replaced as a whole.
