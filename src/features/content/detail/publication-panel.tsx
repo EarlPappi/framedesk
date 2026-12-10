@@ -5,11 +5,12 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { ContentDetailFragment } from "@/graphql/__generated__/graphql";
+import { ErrorCode } from "@/graphql/error-codes";
 import { useDevSettings } from "@/features/dev-tools/dev-settings";
 import type { WorkspacePermissions } from "@/features/permissions/roles";
 import { PublicationBadge } from "../components/status-badges";
 import { formatDateTime } from "../presentation";
-import { getPublicationAvailability } from "../publication-rules";
+import { getPublicationAvailability, PERMISSION_REQUIRED } from "../publication-rules";
 import { usePublication } from "./use-publication";
 
 const ACTION_LABELS = {
@@ -38,7 +39,9 @@ export function PublicationPanel({ content, permissions }: PublicationPanelProps
   const canAct = (availability.allowed || guardBypassed) && !busy && !blockedByUncertainty;
   // With guards bypassed the panel behaves as if the client had allowed the
   // action, so the only feedback is the server's response.
-  const reason = guardBypassed ? null : availability.reason;
+  // A permission rejection already explains itself, so the same reason isn't repeated beneath the button.
+  const showingPermissionError = state.phase === "failed" && state.kind === ErrorCode.Forbidden;
+  const reason = guardBypassed || showingPermissionError ? null : availability.reason;
   const reasonId = `publication-reason-${content.id}`;
 
   return (
@@ -126,14 +129,20 @@ export function PublicationPanel({ content, permissions }: PublicationPanelProps
           <Alert
             tone="danger"
             role="alert"
-            title={`Couldn't ${state.operation}`}
+            title={
+              state.kind === ErrorCode.Forbidden
+                ? PERMISSION_REQUIRED[state.operation].title
+                : `Couldn't ${state.operation}`
+            }
             action={
               <Button size="sm" variant="ghost" onClick={dismiss}>
                 Dismiss
               </Button>
             }
           >
-            {state.message}
+            {state.kind === ErrorCode.Forbidden
+              ? PERMISSION_REQUIRED[state.operation].reason
+              : state.message}
           </Alert>
         )}
       </div>

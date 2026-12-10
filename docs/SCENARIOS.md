@@ -37,8 +37,8 @@ Default roles: **Owner** in Northwind Studios and **Editor** in Harbor Media.
 3. Close the panel. The inspector still shows Publish as enabled, which reflects the client's last known permissions.
 4. Select **Publish**.
    - The server rejects it with `FORBIDDEN`.
-   - The inspector shows "You no longer have permission to do this".
-   - Permissions are refetched: the header badge changes to **Editor**, and Publish becomes disabled with the reason "Only owners can publish. You are an editor."
+   - The inspector shows "You don't have permission to publish" and suggests asking a workspace owner for access.
+   - Permissions are refetched: the header badge changes to **Editor**, and Publish becomes disabled with the reason "Only workspace owners can publish content."
    - **Edit** is still available, because editors can edit metadata.
 
 Variations:

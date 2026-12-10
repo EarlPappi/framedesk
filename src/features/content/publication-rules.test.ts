@@ -44,7 +44,8 @@ describe("getPublicationAvailability", () => {
       getPublicationAvailability({ status: "PUBLISHED", processing: ready }, editor),
     ).toMatchObject({
       allowed: false,
-      reason: "Only owners can unpublish. You are an editor.",
+      reason:
+        "Only workspace owners can unpublish content. Ask a workspace owner if you need access.",
     });
   });
 

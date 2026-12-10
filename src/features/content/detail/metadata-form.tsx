@@ -36,6 +36,7 @@ type SaveState =
   | { status: "idle" }
   | { status: "saving" }
   | { status: "conflict"; latestVersion: number }
+  | { status: "forbidden" }
   | { status: "error"; message: string };
 
 interface MetadataFormProps {
@@ -137,7 +138,11 @@ export function MetadataForm({ content, canEdit, onClose }: MetadataFormProps) {
         return;
       }
 
-      setSaveState({ status: "error", message: describeError(error) });
+      setSaveState(
+        kind === ErrorCode.Forbidden
+          ? { status: "forbidden" }
+          : { status: "error", message: describeError(error) },
+      );
     }
   }
 
@@ -186,10 +191,10 @@ export function MetadataForm({ content, canEdit, onClose }: MetadataFormProps) {
         </Alert>
       )}
 
-      {!canEdit && (
-        <Alert tone="warning" title="Editing is no longer available">
-          Your role in this workspace no longer allows editing. Your draft is kept until you close
-          it.
+      {(!canEdit || saveState.status === "forbidden") && (
+        <Alert tone="warning" role="alert" title="You don't have permission to edit">
+          Ask a workspace owner if you need access. Your changes are kept until you close the
+          editor.
         </Alert>
       )}
 

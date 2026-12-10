@@ -70,8 +70,8 @@ export function getFieldErrors(error: unknown): Record<string, string> {
 }
 
 const MESSAGES: Record<ApiErrorKind, string> = {
-  FORBIDDEN: "You no longer have permission to do this. Your access has been refreshed.",
-  NOT_FOUND: "This content no longer exists in this workspace.",
+  FORBIDDEN: "You don't have permission to do this. Ask a workspace owner if you need access.",
+  NOT_FOUND: "This content couldn't be found in this workspace.",
   BAD_USER_INPUT: "Some fields need attention.",
   CONTENT_NOT_READY: "This content is still processing and cannot be published yet.",
   INVALID_STATE: "This content changed since you loaded it. The latest state is now shown.",

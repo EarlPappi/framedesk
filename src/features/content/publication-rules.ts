@@ -1,6 +1,5 @@
 import type { ContentListItemFragment } from "@/graphql/__generated__/graphql";
 import type { WorkspacePermissions } from "@/features/permissions/roles";
-import { ROLE_LABELS } from "@/features/permissions/roles";
 
 export type PublicationOperation = "publish" | "unpublish";
 
@@ -10,6 +9,21 @@ export interface PublicationAvailability {
   /** Why the operation is unavailable, phrased for the user. */
   reason: string | null;
 }
+
+const ACCESS_HINT = "Ask a workspace owner if you need access.";
+
+/** User-facing copy for publication actions the viewer is not permitted to take. */
+export const PERMISSION_REQUIRED: Record<PublicationOperation, { title: string; reason: string }> =
+  {
+    publish: {
+      title: "You don't have permission to publish",
+      reason: `Only workspace owners can publish content. ${ACCESS_HINT}`,
+    },
+    unpublish: {
+      title: "You don't have permission to unpublish",
+      reason: `Only workspace owners can unpublish content. ${ACCESS_HINT}`,
+    },
+  };
 
 type PublicationSubject = Pick<ContentListItemFragment, "status" | "processing">;
 
@@ -34,7 +48,7 @@ export function getPublicationAvailability(
       : {
           operation,
           allowed: false,
-          reason: `Only owners can unpublish. You are ${articleFor(ROLE_LABELS[permissions.role])}.`,
+          reason: PERMISSION_REQUIRED.unpublish.reason,
         };
   }
 
@@ -42,7 +56,7 @@ export function getPublicationAvailability(
     return {
       operation,
       allowed: false,
-      reason: `Only owners can publish. You are ${articleFor(ROLE_LABELS[permissions.role])}.`,
+      reason: PERMISSION_REQUIRED.publish.reason,
     };
   }
 
@@ -68,8 +82,4 @@ export function getPublicationAvailability(
     case "READY":
       return { operation, allowed: true, reason: null };
   }
-}
-
-function articleFor(word: string): string {
-  return `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word.toLowerCase()}`;
 }

@@ -166,7 +166,7 @@ function ContentDetailView({
                 Edit
               </Button>
             ) : (
-              <Tooltip content="Your role can view this content but not edit it.">
+              <Tooltip content="You can view this content but not edit it. Ask a workspace owner if you need access.">
                 <span tabIndex={0} className="text-muted-foreground rounded text-xs">
                   View only
                 </span>
