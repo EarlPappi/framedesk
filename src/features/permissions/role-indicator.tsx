@@ -13,7 +13,7 @@ export function RoleIndicator({ workspaceId }: { workspaceId: string }) {
 
   return (
     <Tooltip content={ROLE_SUMMARIES[permissions.role]}>
-      <Badge tone="accent" tabIndex={0} aria-live="polite" className="cursor-default">
+      <Badge tone="accent" tabIndex={0} aria-live="polite" className="shrink-0 cursor-default">
         <ShieldCheck aria-hidden="true" className="size-3.5" />
         {ROLE_LABELS[permissions.role]}
       </Badge>

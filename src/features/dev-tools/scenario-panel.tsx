@@ -30,7 +30,13 @@ export function ScenarioPanel() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label="Scenarios"
+      >
         <FlaskConical />
         <span className="hidden sm:inline">Scenarios</span>
       </Button>

@@ -34,11 +34,11 @@ export function WorkspaceSwitcher({ workspaceId }: { workspaceId: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="hover:bg-surface-hover data-[state=open]:bg-surface-hover flex h-9 max-w-56 items-center gap-2 rounded-lg px-2 text-sm font-medium transition-colors"
+        className="hover:bg-surface-hover data-[state=open]:bg-surface-hover flex h-9 max-w-56 min-w-0 items-center gap-2 rounded-lg px-1.5 text-sm font-medium transition-colors sm:px-2"
         aria-label={`Workspace: ${current?.name ?? "Unknown"}. Switch workspace`}
       >
         {current && <WorkspaceAvatar name={current.name} />}
-        <span className="truncate">{current?.name ?? "Select workspace"}</span>
+        <span className="min-w-0 truncate">{current?.name ?? "Select workspace"}</span>
         <ChevronsUpDown aria-hidden="true" className="text-subtle-foreground size-3.5 shrink-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
