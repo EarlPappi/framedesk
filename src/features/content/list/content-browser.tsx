@@ -1,7 +1,7 @@
 "use client";
 
 import { NetworkStatus } from "@apollo/client";
-import { useQuery } from "@apollo/client/react";
+import { useApolloClient, useQuery } from "@apollo/client/react";
 import { CloudOff, FolderOpen, RefreshCw, SearchX } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback } from "react";
@@ -26,17 +26,24 @@ export function ContentBrowser({ workspaceId, workspaceName }: ContentBrowserPro
   const { filters, setFilters, clearFilters, activeCount, queryString } = useContentFilters();
   const params = useParams<{ contentId?: string }>();
 
+  const client = useApolloClient();
+  const variables = { workspaceId, filter: toFilterVariables(filters) };
   const { data, error, loading, networkStatus, refetch } = useQuery(WorkspaceContentQuery, {
-    variables: { workspaceId, filter: toFilterVariables(filters) },
+    variables,
     fetchPolicy: "cache-and-network",
     nextFetchPolicy: "cache-first",
     errorPolicy: "all",
     notifyOnNetworkStatusChange: true,
   });
 
+  // A failed refresh reports no data. Fall back to what is cached for these
+  // exact variables, so a temporary outage doesn't hide results we already have.
+  const result =
+    data ?? (error ? client.readQuery({ query: WorkspaceContentQuery, variables }) : null);
+
   // The cache is keyed by workspace, so this guard should never discard
   // anything. It exists so a regression cannot leak another workspace's items.
-  const items = data?.workspaceContent.filter((item) => item.workspaceId === workspaceId) ?? null;
+  const items = result?.workspaceContent.filter((item) => item.workspaceId === workspaceId) ?? null;
   const isRefreshing = Boolean(items) && (networkStatus === NetworkStatus.refetch || loading);
   const hasPartialThumbnails = hasErrorCode(error, ErrorCode.ThumbnailUnavailable);
 

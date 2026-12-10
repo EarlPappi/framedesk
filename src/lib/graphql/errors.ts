@@ -17,7 +17,17 @@ export class RequestTimeoutError extends Error {
   }
 }
 
-export type ApiErrorKind = ErrorCode | "TIMEOUT" | "NETWORK" | "UNKNOWN";
+export type ApiErrorKind = ErrorCode | "TIMEOUT" | "NETWORK" | "UNAVAILABLE" | "UNKNOWN";
+
+/**
+ * Failures after which a mutation may or may not have been applied: the
+ * request may have reached the server before the connection failed.
+ */
+export const AMBIGUOUS_ERROR_KINDS: ReadonlySet<ApiErrorKind> = new Set([
+  "TIMEOUT",
+  "NETWORK",
+  "UNAVAILABLE",
+]);
 
 function graphQLErrorCodes(error: unknown): string[] {
   if (!CombinedGraphQLErrors.is(error)) return [];
@@ -40,7 +50,7 @@ export function classifyError(error: unknown): ApiErrorKind | null {
   const code = graphQLErrorCodes(error).find((candidate) => KNOWN_CODES.has(candidate));
   if (code) return code as ErrorCode;
   if (CombinedGraphQLErrors.is(error)) return "UNKNOWN";
-  if (ServerError.is(error)) return error.statusCode >= 500 ? "NETWORK" : "UNKNOWN";
+  if (ServerError.is(error)) return error.statusCode >= 500 ? "UNAVAILABLE" : "UNKNOWN";
   if (error instanceof TypeError || (error instanceof Error && error.name === "AbortError")) {
     return "NETWORK";
   }
@@ -70,6 +80,7 @@ const MESSAGES: Record<ApiErrorKind, string> = {
   INTERNAL_SERVER_ERROR: "The server ran into a problem. Please try again.",
   TIMEOUT: "The server took too long to respond.",
   NETWORK: "We couldn't reach the server. Check your connection and try again.",
+  UNAVAILABLE: "The service is temporarily unavailable. Please try again shortly.",
   UNKNOWN: "Something went wrong. Please try again.",
 };
 

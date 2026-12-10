@@ -2,7 +2,12 @@ import { useApolloClient } from "@apollo/client/react";
 import { useCallback, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { ErrorCode } from "@/graphql/error-codes";
-import { classifyError, describeError, type ApiErrorKind } from "@/lib/graphql/errors";
+import {
+  AMBIGUOUS_ERROR_KINDS,
+  classifyError,
+  describeError,
+  type ApiErrorKind,
+} from "@/lib/graphql/errors";
 import {
   ContentDetailQuery,
   PublishContentMutation,
@@ -30,9 +35,6 @@ export type PublicationState =
 
 const TARGET_STATUS = { publish: "PUBLISHED", unpublish: "DRAFT" } as const;
 const PAST_TENSE = { publish: "Published", unpublish: "Unpublished" } as const;
-
-/** Errors where the request may have reached the server and been applied. */
-const AMBIGUOUS_ERRORS: ReadonlySet<ApiErrorKind> = new Set(["TIMEOUT", "NETWORK"]);
 
 /** Definitive rejections that mean our copy of the content is out of date. */
 const STALE_STATE_ERRORS: ReadonlySet<ApiErrorKind> = new Set([
@@ -108,7 +110,7 @@ export function usePublication(workspaceId: string, contentId: string) {
         announceSuccess(operation);
       } catch (error) {
         const kind = classifyError(error) ?? "UNKNOWN";
-        if (AMBIGUOUS_ERRORS.has(kind)) {
+        if (AMBIGUOUS_ERROR_KINDS.has(kind)) {
           await verify(operation, idempotencyKey);
         } else {
           setState({ phase: "failed", operation, kind, message: describeError(error) });

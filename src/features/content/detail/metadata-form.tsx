@@ -9,7 +9,12 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import type { ContentDetailFragment, Visibility } from "@/graphql/__generated__/graphql";
 import { ErrorCode } from "@/graphql/error-codes";
-import { classifyError, describeError, getFieldErrors } from "@/lib/graphql/errors";
+import {
+  AMBIGUOUS_ERROR_KINDS,
+  classifyError,
+  describeError,
+  getFieldErrors,
+} from "@/lib/graphql/errors";
 import {
   isDirty,
   matchesServer,
@@ -114,7 +119,7 @@ export function MetadataForm({ content, canEdit, onClose }: MetadataFormProps) {
         return;
       }
 
-      if (kind === ErrorCode.VersionConflict || kind === "TIMEOUT" || kind === "NETWORK") {
+      if (kind === ErrorCode.VersionConflict || (kind && AMBIGUOUS_ERROR_KINDS.has(kind))) {
         // The outcome is unknown or contested: read the server's copy before deciding.
         const latest = await fetchLatest();
         if (latest && matchesServer(values, latest)) {
