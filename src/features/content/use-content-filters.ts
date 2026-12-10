@@ -1,11 +1,12 @@
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   ContentFilter,
   ContentType,
   PublicationStatus,
   Visibility,
 } from "@/graphql/__generated__/graphql";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 
 export interface ContentFilters {
   search: string;
@@ -48,10 +49,16 @@ const PARAM_KEYS: Record<keyof ContentFilters, string> = {
   visibility: "visibility",
 };
 
+export const SEARCH_DEBOUNCE_MS = 250;
+
 /**
  * Filters live in the URL so that they survive reloads, can be shared, and
  * reset naturally when the workspace changes. Updates use the History API,
  * which Next.js keeps in sync with `useSearchParams` without a server round trip.
+ *
+ * The search box is backed by a local draft so typing stays responsive. The
+ * draft is written to the URL once it settles, and this hook is its only
+ * owner, so clearing filters resets the draft and the URL together.
  */
 export function useContentFilters() {
   const searchParams = useSearchParams();
@@ -74,13 +81,32 @@ export function useContentFilters() {
     [pathname],
   );
 
+  const [searchDraft, setSearchDraft] = useState(filters.search);
+  const settledSearch = useDebouncedValue(searchDraft, SEARCH_DEBOUNCE_MS);
+
+  useEffect(() => {
+    // Only write a value the user has stopped typing, never a stale one.
+    if (settledSearch !== searchDraft) return;
+    const current = new URLSearchParams(window.location.search).get(PARAM_KEYS.search) ?? "";
+    if (settledSearch !== current) setFilters({ search: settledSearch });
+  }, [settledSearch, searchDraft, setFilters]);
+
   const clearFilters = useCallback(() => {
+    setSearchDraft("");
     setFilters({ search: "", type: null, status: null, visibility: null });
   }, [setFilters]);
 
   const activeCount =
-    (filters.search.trim() ? 1 : 0) +
+    (searchDraft.trim() ? 1 : 0) +
     [filters.type, filters.status, filters.visibility].filter(Boolean).length;
 
-  return { filters, setFilters, clearFilters, activeCount, queryString: searchParams.toString() };
+  return {
+    filters,
+    searchDraft,
+    setSearchDraft,
+    setFilters,
+    clearFilters,
+    activeCount,
+    queryString: searchParams.toString(),
+  };
 }

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { WORKSPACE_IDS } from "@/mocks/seed";
 import { createHarness } from "@/test/harness";
+import { SEARCH_DEBOUNCE_MS } from "../use-content-filters";
 import { ContentBrowser } from "./content-browser";
 
 describe("ContentBrowser", () => {
@@ -20,6 +21,48 @@ describe("ContentBrowser", () => {
     expect(await screen.findByText("Showing saved results")).toBeInTheDocument();
     expect(screen.getByText(/temporarily unavailable/)).toBeInTheDocument();
     expect(screen.getAllByText("Winter Collection Lookbook").length).toBeGreaterThan(0);
+  });
+
+  it("clears the search box and every filter from the toolbar", async () => {
+    const user = userEvent.setup();
+    const { render } = createHarness();
+    render(
+      <ContentBrowser workspaceId={WORKSPACE_IDS.northwind} workspaceName="Northwind Studios" />,
+    );
+    await screen.findByText("10 items in Northwind Studios");
+
+    await user.type(screen.getByRole("searchbox", { name: "Search content" }), "lookbook");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filter by type" }), "IMAGE");
+    expect(await screen.findByText("1 item in Northwind Studios")).toBeInTheDocument();
+    expect(window.location.search).toContain("q=lookbook");
+
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(screen.getByRole("searchbox", { name: "Search content" })).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: "Filter by type" })).toHaveValue("");
+    expect(await screen.findByText("10 items in Northwind Studios")).toBeInTheDocument();
+    // The cleared search must not be written back once the debounce settles.
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 100));
+    expect(window.location.search).toBe("");
+    expect(screen.getByRole("searchbox", { name: "Search content" })).toHaveValue("");
+  });
+
+  it("clears the search box from the no-results state", async () => {
+    const user = userEvent.setup();
+    const { render } = createHarness();
+    render(
+      <ContentBrowser workspaceId={WORKSPACE_IDS.northwind} workspaceName="Northwind Studios" />,
+    );
+    await screen.findByText("10 items in Northwind Studios");
+
+    await user.type(screen.getByRole("searchbox", { name: "Search content" }), "no such title");
+    expect(await screen.findByText("No matching content")).toBeInTheDocument();
+
+    const clearButtons = screen.getAllByRole("button", { name: "Clear filters" });
+    await user.click(clearButtons[clearButtons.length - 1]);
+
+    expect(screen.getByRole("searchbox", { name: "Search content" })).toHaveValue("");
+    expect(await screen.findByText("10 items in Northwind Studios")).toBeInTheDocument();
   });
 
   it("renders partial data when some fields fail", async () => {

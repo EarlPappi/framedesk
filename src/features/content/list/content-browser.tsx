@@ -23,7 +23,15 @@ interface ContentBrowserProps {
 }
 
 export function ContentBrowser({ workspaceId, workspaceName }: ContentBrowserProps) {
-  const { filters, setFilters, clearFilters, activeCount, queryString } = useContentFilters();
+  const {
+    filters,
+    searchDraft,
+    setSearchDraft,
+    setFilters,
+    clearFilters,
+    activeCount,
+    queryString,
+  } = useContentFilters();
   const params = useParams<{ contentId?: string }>();
 
   const client = useApolloClient();
@@ -90,6 +98,8 @@ export function ContentBrowser({ workspaceId, workspaceName }: ContentBrowserPro
 
       <ContentToolbar
         filters={filters}
+        searchDraft={searchDraft}
+        onSearchDraftChange={setSearchDraft}
         activeCount={activeCount}
         onChange={setFilters}
         onClear={clearFilters}

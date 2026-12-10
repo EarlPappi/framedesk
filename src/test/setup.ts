@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => import("./next-navigation"));
 beforeAll(() => mswServer.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   mswServer.resetHandlers();
 });
 afterAll(() => mswServer.close());
