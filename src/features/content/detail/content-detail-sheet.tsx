@@ -99,6 +99,8 @@ export function ContentDetailSheet({ workspaceId, contentId }: ContentDetailShee
   return (
     <Sheet
       open
+      modal={false}
+      className="sm:top-16"
       onOpenChange={(open) => !open && close()}
       title={content?.title ?? (loading ? "Loading…" : "Content")}
       description={content ? CONTENT_TYPE_LABELS[content.type] : undefined}

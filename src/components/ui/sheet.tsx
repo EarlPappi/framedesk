@@ -12,15 +12,31 @@ interface SheetProps {
   description?: ReactNode;
   children: ReactNode;
   className?: string;
+  /**
+   * A non-modal sheet leaves the rest of the page interactive and stays open
+   * on outside clicks. Escape and the close button still dismiss it.
+   */
+  modal?: boolean;
 }
 
-/** A side panel built on an accessible modal dialog. Full screen on small viewports. */
-export function Sheet({ open, onOpenChange, title, description, children, className }: SheetProps) {
+/** A side panel built on an accessible dialog. Full screen on small viewports. */
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  className,
+  modal = true,
+}: SheetProps) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={modal}>
       <Dialog.Portal>
-        <Dialog.Overlay className="animate-fade-in fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] dark:bg-black/50" />
+        {modal && (
+          <Dialog.Overlay className="animate-fade-in fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] dark:bg-black/50" />
+        )}
         <Dialog.Content
+          onInteractOutside={modal ? undefined : (event) => event.preventDefault()}
           className={cn(
             "animate-slide-in-right bg-surface shadow-overlay fixed inset-y-0 right-0 z-50 flex w-full flex-col outline-none",
             "sm:border-border sm:inset-y-2 sm:right-2 sm:w-[min(560px,calc(100vw-1rem))] sm:rounded-2xl sm:border",
