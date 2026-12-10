@@ -1,0 +1,5 @@
+.next
+node_modules
+pnpm-lock.yaml
+public/mockServiceWorker.js
+src/graphql/__generated__
