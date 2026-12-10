@@ -10,6 +10,8 @@ import type { Clock } from "@/mocks/database";
 import { createHandlers } from "@/mocks/handlers";
 import { MockGraphQLServer, type GraphQLRequestBody, type ScenarioSettings } from "@/mocks/server";
 import { mswServer } from "./msw";
+import { http } from "msw";
+import { GRAPHQL_ENDPOINT } from "@/graphql/endpoint";
 
 export const TEST_TIMEOUTS = { mutationTimeoutMs: 300, queryTimeoutMs: 2000 } as const;
 
@@ -57,9 +59,26 @@ export function createHarness({
     );
   }
 
+  /**
+   * Overrides responses for one operation. Return a response to replace the
+   * server's, or `undefined` to let the request through unchanged.
+   */
+  function intercept(
+    operationName: string,
+    resolve: (body: GraphQLRequestBody) => Promise<Response | undefined> | Response | undefined,
+  ) {
+    mswServer.use(
+      http.post(`*${GRAPHQL_ENDPOINT}`, async ({ request }) => {
+        const body = (await request.clone().json()) as GraphQLRequestBody;
+        return body.operationName === operationName ? resolve(body) : undefined;
+      }),
+    );
+  }
+
   return {
     server,
     client,
+    intercept,
     /** Requests for one root field, in the order the server received them. */
     requestsFor: (field: string) =>
       requests.filter((request) => request.query.includes(`${field}(`)),
