@@ -4,7 +4,7 @@ A content management interface for media teams working across multiple workspace
 
 The backend is a GraphQL server that runs inside the browser, so the application works without any external infrastructure. It includes reproducible failure scenarios for the behaviours described in the brief.
 
-- **Live preview:** _added after deployment_
+- **Live preview:** [framedesk-seven.vercel.app](https://framedesk-seven.vercel.app)
 - **Architecture and trade-offs:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - **Reproducing the failure scenarios:** [docs/SCENARIOS.md](docs/SCENARIOS.md)
 
