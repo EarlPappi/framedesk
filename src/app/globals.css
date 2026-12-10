@@ -105,7 +105,7 @@
 
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-slide-in-right: slide-in-right 220ms cubic-bezier(0.32, 0.72, 0, 1);
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-sweep: sweep 1.5s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -118,9 +118,9 @@
       opacity: 0;
     }
   }
-  @keyframes shimmer {
-    50% {
-      opacity: 0.55;
+  @keyframes sweep {
+    to {
+      transform: translateX(100%);
     }
   }
 }

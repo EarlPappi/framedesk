@@ -1,4 +1,3 @@
-import type { ErrorLike } from "@apollo/client";
 import { CombinedGraphQLErrors, ServerError } from "@apollo/client/errors";
 import { ErrorCode } from "@/graphql/error-codes";
 
@@ -35,14 +34,16 @@ export function hasErrorCode(error: unknown, code: ErrorCode): boolean {
 const KNOWN_CODES = new Set<string>(Object.values(ErrorCode));
 
 /** Reduces any Apollo error to a single kind the UI can act on. */
-export function classifyError(error: ErrorLike | undefined | null): ApiErrorKind | null {
+export function classifyError(error: unknown): ApiErrorKind | null {
   if (!error) return null;
   if (RequestTimeoutError.is(error)) return "TIMEOUT";
   const code = graphQLErrorCodes(error).find((candidate) => KNOWN_CODES.has(candidate));
   if (code) return code as ErrorCode;
   if (CombinedGraphQLErrors.is(error)) return "UNKNOWN";
   if (ServerError.is(error)) return error.statusCode >= 500 ? "NETWORK" : "UNKNOWN";
-  if (error instanceof TypeError || error.name === "AbortError") return "NETWORK";
+  if (error instanceof TypeError || (error instanceof Error && error.name === "AbortError")) {
+    return "NETWORK";
+  }
   return "UNKNOWN";
 }
 
@@ -72,7 +73,7 @@ const MESSAGES: Record<ApiErrorKind, string> = {
   UNKNOWN: "Something went wrong. Please try again.",
 };
 
-export function describeError(error: ErrorLike | undefined | null): string {
+export function describeError(error: unknown): string {
   const kind = classifyError(error);
   return kind ? MESSAGES[kind] : "";
 }

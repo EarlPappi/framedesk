@@ -1,3 +1,5 @@
+import { WorkspaceRedirect } from "@/features/workspaces/workspace-redirect";
+
 export default function HomePage() {
-  return <main>FrameDesk</main>;
+  return <WorkspaceRedirect />;
 }
