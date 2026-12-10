@@ -10,6 +10,9 @@ export interface PublicationAvailability {
   reason: string | null;
 }
 
+export const PERMISSIONS_UNAVAILABLE_REASON =
+  "We couldn't confirm your permissions, so publishing is unavailable for now.";
+
 const ACCESS_HINT = "Ask a workspace owner if you need access.";
 
 /** User-facing copy for publication actions the viewer is not permitted to take. */
@@ -35,11 +38,18 @@ type PublicationSubject = Pick<ContentListItemFragment, "status" | "processing">
 export function getPublicationAvailability(
   content: PublicationSubject,
   permissions: WorkspacePermissions | null,
+  permissionsUnavailable = false,
 ): PublicationAvailability {
   const operation: PublicationOperation = content.status === "PUBLISHED" ? "unpublish" : "publish";
 
   if (!permissions) {
-    return { operation, allowed: false, reason: "Checking your permissions…" };
+    return {
+      operation,
+      allowed: false,
+      reason: permissionsUnavailable
+        ? PERMISSIONS_UNAVAILABLE_REASON
+        : "Checking your permissions…",
+    };
   }
 
   if (operation === "unpublish") {

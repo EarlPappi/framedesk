@@ -12,8 +12,10 @@ import { Tooltip } from "@/components/ui/tooltip";
 import type { ContentDetailFragment } from "@/graphql/__generated__/graphql";
 import { ErrorCode } from "@/graphql/error-codes";
 import { useDevSettings } from "@/features/dev-tools/dev-settings";
-import type { WorkspacePermissions } from "@/features/permissions/roles";
-import { useWorkspacePermissions } from "@/features/permissions/use-workspace-permissions";
+import {
+  useWorkspacePermissions,
+  type PermissionsState,
+} from "@/features/permissions/use-workspace-permissions";
 import { describeError, hasErrorCode } from "@/lib/graphql/errors";
 import { ContentThumbnail } from "../components/content-thumbnail";
 import { ProcessingIndicator, VisibilityLabel } from "../components/status-badges";
@@ -36,7 +38,7 @@ interface ContentDetailSheetProps {
 
 export function ContentDetailSheet({ workspaceId, contentId }: ContentDetailSheetProps) {
   const router = useRouter();
-  const { permissions } = useWorkspacePermissions(workspaceId);
+  const access = useWorkspacePermissions(workspaceId);
 
   const { data, error, loading, refetch, startPolling, stopPolling } = useQuery(
     ContentDetailQuery,
@@ -61,7 +63,7 @@ export function ContentDetailSheet({ workspaceId, contentId }: ContentDetailShee
 
   let body: ReactNode;
   if (content) {
-    body = <ContentDetailView content={content} permissions={permissions} />;
+    body = <ContentDetailView content={content} access={access} />;
   } else if (hasErrorCode(error, ErrorCode.NotFound)) {
     body = (
       <EmptyState
@@ -107,14 +109,16 @@ export function ContentDetailSheet({ workspaceId, contentId }: ContentDetailShee
 
 function ContentDetailView({
   content,
-  permissions,
+  access,
 }: {
   content: ContentDetailFragment;
-  permissions: WorkspacePermissions | null;
+  access: PermissionsState;
 }) {
   const { bypassClientGuards } = useDevSettings();
   const [editing, setEditing] = useState(false);
-  const canEdit = Boolean(permissions?.canEditMetadata) || bypassClientGuards;
+  const canEdit = Boolean(access.permissions?.canEditMetadata) || bypassClientGuards;
+  // Only claim the content is view-only once the server has said so.
+  const viewOnly = !canEdit && access.permissions !== null;
   const duration = formatDuration(content.durationSeconds);
 
   return (
@@ -152,7 +156,7 @@ function ContentDetailView({
         </div>
       )}
 
-      <PublicationPanel content={content} permissions={permissions} />
+      <PublicationPanel content={content} access={access} />
 
       <section aria-labelledby="details-heading" className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
@@ -165,13 +169,13 @@ function ContentDetailView({
                 <Pencil />
                 Edit
               </Button>
-            ) : (
+            ) : viewOnly ? (
               <Tooltip content="You can view this content but not edit it. Ask a workspace owner if you need access.">
                 <span tabIndex={0} className="text-muted-foreground rounded text-xs">
                   View only
                 </span>
               </Tooltip>
-            ))}
+            ) : null)}
         </div>
 
         {editing ? (

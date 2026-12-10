@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { ContentDetailFragment } from "@/graphql/__generated__/graphql";
 import { ErrorCode } from "@/graphql/error-codes";
 import { useDevSettings } from "@/features/dev-tools/dev-settings";
-import type { WorkspacePermissions } from "@/features/permissions/roles";
+import type { PermissionsState } from "@/features/permissions/use-workspace-permissions";
 import { PublicationBadge } from "../components/status-badges";
 import { formatDateTime } from "../presentation";
 import { getPublicationAvailability, PERMISSION_REQUIRED } from "../publication-rules";
@@ -20,16 +20,20 @@ const ACTION_LABELS = {
 
 interface PublicationPanelProps {
   content: ContentDetailFragment;
-  permissions: WorkspacePermissions | null;
+  access: PermissionsState;
 }
 
-export function PublicationPanel({ content, permissions }: PublicationPanelProps) {
+export function PublicationPanel({ content, access }: PublicationPanelProps) {
   const { bypassClientGuards } = useDevSettings();
   const { state, start, retry, checkAgain, dismiss } = usePublication(
     content.workspaceId,
     content.id,
   );
-  const availability = getPublicationAvailability(content, permissions);
+  const availability = getPublicationAvailability(
+    content,
+    access.permissions,
+    access.status === "unavailable",
+  );
   const { operation } = availability;
 
   const busy = state.phase === "pending" || state.phase === "verifying";
@@ -78,6 +82,18 @@ export function PublicationPanel({ content, permissions }: PublicationPanelProps
       {reason && (
         <p id={reasonId} className="text-muted-foreground mt-3 text-[13px]">
           {reason}
+          {access.status === "unavailable" && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={access.retry}
+                className="text-foreground font-medium underline underline-offset-2"
+              >
+                Try again
+              </button>
+            </>
+          )}
         </p>
       )}
 
